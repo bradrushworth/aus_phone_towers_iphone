@@ -8,6 +8,20 @@ See the sibling [`aus_phone_towers_java`](https://github.com/bradrushworth/aus_p
 repo's own `CHANGELOG.md` for the Android app's parallel history — the two apps share most
 features and bugs are frequently fixed in both.
 
+## [Unreleased]
+
+## [1.16.9+173] — 2026-12-29
+
+### Fixed
+- **Lock map now holds the map still.** Tapping a tower still centred the map on it, and the zoom
+  buttons, the compass and the first location fix could still move it.
+- **The site panel no longer hides the tower you tapped.** The panel takes at most 60% of the screen,
+  and the map moves if the pin would be under it. Android has done this since 7.11.4.
+- **Coverage is drawn at Medium detail on a new install**, as the app and guide say. It was drawn at Low
+  until you chose a setting.
+- The user guide and the refarming message say that old 3G licences are shown as 4G or 5G, not only 4G.
+  The guide now lists what Google receives from the app.
+
 ## [1.16.8+172] — 2026-11-25
 
 ### Fixed

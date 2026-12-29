@@ -21,6 +21,7 @@ import 'package:phonetowers/helpers/export_feature.dart';
 import 'package:phonetowers/helpers/carrier_tint.dart';
 import 'package:phonetowers/helpers/ads_helper.dart';
 import 'package:phonetowers/helpers/analytics_helper.dart';
+import 'package:phonetowers/helpers/camera_motion.dart';
 import 'package:phonetowers/helpers/camera_restore_helper.dart';
 import 'package:phonetowers/helpers/frequency_range_helper.dart';
 import 'package:phonetowers/restful/rest_filter.dart';
@@ -35,6 +36,7 @@ import 'package:phonetowers/helpers/problem_report_helper.dart';
 import 'package:phonetowers/helpers/purchase_helper.dart';
 import 'package:phonetowers/helpers/screenshot_controller.dart';
 import 'package:phonetowers/helpers/search_helper.dart';
+import 'package:phonetowers/helpers/sheet_marker_framing.dart';
 import 'package:phonetowers/helpers/site_helper.dart';
 import 'package:phonetowers/helpers/support_prompt_helper.dart';
 import 'package:phonetowers/helpers/telco_helper.dart';
@@ -315,6 +317,8 @@ class MapBodyState extends AbstractMapBodyState with WidgetsBindingObserver {
   // Lock Map: freezes pan/zoom/rotate/tilt/my-location/search camera moves so the map can be
   // screenshotted. Requested in #27.
   static bool lockMap = false;
+
+  static const double _legendChipTop = 88, _legendChipHeight = 48;
   static StreamSubscription<LocationData>? _followGpsSubscription;
 
   // Rotating Map: 3-way mutually-exclusive mode selection matching Android's "Rotating Map"
@@ -421,7 +425,7 @@ class MapBodyState extends AbstractMapBodyState with WidgetsBindingObserver {
                 myLocationEnabled: true,
                 mapType: mapHelper.getMapType(),
                 buildingsEnabled: false,
-                compassEnabled: !kIsWeb,
+                compassEnabled: !kIsWeb && !MapBodyState.lockMap,
                 myLocationButtonEnabled: !MapBodyState.lockMap,
                 scrollGesturesEnabled: !MapBodyState.lockMap,
                 trafficEnabled: false,
@@ -429,7 +433,8 @@ class MapBodyState extends AbstractMapBodyState with WidgetsBindingObserver {
                 tiltGesturesEnabled: !MapBodyState.lockMap,
                 indoorViewEnabled: false,
                 mapToolbarEnabled: true,
-                zoomControlsEnabled: true,
+                zoomControlsEnabled: !MapBodyState.lockMap,
+                webCameraControlEnabled: !MapBodyState.lockMap,
                 zoomGesturesEnabled: !MapBodyState.lockMap,
                 initialCameraPosition: CameraPosition(target: kLagLongBathurst, zoom: kDefaultZoom),
                 style: Theme.of(context).brightness == Brightness.dark &&
@@ -597,7 +602,7 @@ class MapBodyState extends AbstractMapBodyState with WidgetsBindingObserver {
         ),
         // F3 (UI overhaul port): the persistent Legend chip.
         Positioned(
-          top: 88,
+          top: _legendChipTop,
           left: 10,
           child: Material(
             color: Colors.transparent,
@@ -607,7 +612,7 @@ class MapBodyState extends AbstractMapBodyState with WidgetsBindingObserver {
               child: Container(
                 // F7 (accessibility parity port, Android PR java#107): 48dp minimum touch
                 // target on the persistent Legend chip.
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                constraints: const BoxConstraints(minWidth: 48, minHeight: _legendChipHeight),
                 alignment: Alignment.center,
                 padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
@@ -1296,6 +1301,8 @@ class MapBodyState extends AbstractMapBodyState with WidgetsBindingObserver {
       }
     }
 
+    // Lock Map may have been switched on while the location was being found.
+    final bool recenter = !skipCameraRecenter && !lockMap;
     if (mounted) {
       setState(() {
         // create marker for location
@@ -1314,7 +1321,7 @@ class MapBodyState extends AbstractMapBodyState with WidgetsBindingObserver {
         // add map overlay to list
         SiteHelper.globalListMapOverlay.add(mapOverlay);
 
-        if (!skipCameraRecenter) {
+        if (recenter) {
           // move camera to location
           logger.i('moveCamera: $lat, $long');
           mapController.moveCamera(
@@ -1330,7 +1337,11 @@ class MapBodyState extends AbstractMapBodyState with WidgetsBindingObserver {
 
     if (!skipCameraRecenter) {
       // Saving first camera position as last so that reload everything option menu works.
-      lastCameraPosition = CameraPosition(target: LatLng(lat, long), zoom: kDefaultZoom);
+      if (recenter) {
+        lastCameraPosition = CameraPosition(target: LatLng(lat, long), zoom: kDefaultZoom);
+      } else {
+        lastCameraPosition ??= CameraPosition(target: kLagLongBathurst, zoom: kDefaultZoom);
+      }
 
       // Start loading the first markers
       onCameraMove(lastCameraPosition!);
@@ -1471,7 +1482,8 @@ class MapBodyState extends AbstractMapBodyState with WidgetsBindingObserver {
         rotation: 0,
         alpha: site.alpha,
         visible: site.shouldBeVisible(),
-        //infoWindow: InfoWindow(title: ' ', snippet: 'Site Data \n dsfdf'),
+        // Otherwise the map centres on the pin, Lock Map or not. The panel moves it if it must.
+        consumeTapEvents: true,
         onTap: () {
           showCustomInfoWindowAsBottomSheet(context, site);
         },
@@ -1730,24 +1742,67 @@ class MapBodyState extends AbstractMapBodyState with WidgetsBindingObserver {
     }
   }
 
+  /// Moves the map so [site]'s pin is not left under the panel or the buttons over the map. Not
+  /// with Lock Map on, nor with Follow GPS, whose next fix would move it back.
+  Future<void> _keepSiteVisibleAboveSheet(Site site, GlobalKey sheetKey) async {
+    final GoogleMapController? controller = mapControllerOrNull;
+    if (controller == null || lockMap || MapHelper.followGPS) return;
+    final ScreenCoordinate pin =
+        await controller.getScreenCoordinate(LatLng(site.latitude!, site.longitude!));
+    if (!mounted) return;
+    final RenderObject? map = context.findRenderObject();
+    final RenderObject? sheet = sheetKey.currentContext?.findRenderObject();
+    if (map is! RenderBox || sheet is! RenderBox || !sheet.hasSize) return;
+    // Only the Android plugin answers in physical pixels.
+    final double scale = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+        ? MediaQuery.devicePixelRatioOf(context)
+        : 1;
+    // The panel is still sliding up, so work out where it will stop.
+    final Size screen = MediaQuery.sizeOf(context);
+    final Offset mapOrigin = map.localToGlobal(Offset.zero);
+    final double sheetLeft = (screen.width - sheet.size.width) / 2 - mapOrigin.dx;
+    final double scrollY = SheetMarkerFraming.scrollY(
+      markerX: pin.x / scale,
+      markerY: pin.y / scale,
+      visibleTop: _legendChipTop + _legendChipHeight,
+      sheetTop: screen.height - sheet.size.height - mapOrigin.dy,
+      sheetLeft: sheetLeft,
+      sheetRight: sheetLeft + sheet.size.width,
+    );
+    if (scrollY == 0) return;
+    final CameraUpdate update = CameraUpdate.scrollBy(0, scrollY);
+    if (CameraMotion.shouldSkipAnimation(
+        disableAnimations: MediaQuery.disableAnimationsOf(context))) {
+      await controller.moveCamera(update);
+    } else {
+      await controller.animateCamera(update);
+    }
+  }
+
   /// F1 (UI overhaul port): the site details are a Material bottom sheet (rounded top, drag
   /// handle, capped at 600 px on wide screens per the web-adaptivity contract) instead of a
   /// centre-screen dialog — converging on the Android Phase 1 site sheet.
   void _settingModalBottomSheet(BuildContext context, Site site) {
     AutoSizeGroup sizeGroup = AutoSizeGroup();
+    final GlobalKey sheetKey = GlobalKey();
     final Color telcoColor = TelcoHelper.getColor(site.getTelco(), 255);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      constraints: BoxConstraints(maxWidth: 600),
+      constraints: BoxConstraints(
+          maxWidth: 600,
+          maxHeight: MediaQuery.sizeOf(context).height * SheetMarkerFraming.maxSheetFraction),
       builder: (BuildContext bc) {
+        WidgetsBinding.instance
+            .addPostFrameCallback((_) => _keepSiteVisibleAboveSheet(site, sheetKey));
         // The carrier chip is a tonal wash of the carrier's colour (dark text on the light
         // sheet, light text on the dark one), matching the Android connection card; the raw
         // colour on a 13% wash put Telstra blue at 3:1 on the dark sheet.
         final CarrierTint tint =
             CarrierTint.of(telcoColor, dark: Theme.of(bc).brightness == Brightness.dark);
         return Container(
+          key: sheetKey,
           decoration: BoxDecoration(
             color: Theme.of(bc).colorScheme.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),

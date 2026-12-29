@@ -227,11 +227,8 @@ class LayersSheet {
                   onSelected: (v) {
                     if (!v) return;
                     final int index = entry[1] as int;
-                    PolygonHelper.polygonBearingIncrement = index == 0
-                        ? PolygonHelper.kPolygonPrecisionLow
-                        : index == 2
-                            ? PolygonHelper.kPolygonPrecisionHigh
-                            : PolygonHelper.kPolygonPrecisionMedium;
+                    PolygonHelper.polygonBearingIncrement =
+                        PolygonHelper.precisionIncrement(index);
                     SharedPreferencesHelper.setInt(
                         key: SharedPreferencesHelper.kpolygonPrecision,
                         value: index,
@@ -304,7 +301,7 @@ class SettingsSheet {
                       .clearMap(onCameraMoveFromLastLocation: onCameraMoveFromLastLocation);
                   showSnackBar(
                       message: v
-                          ? 'Refarming on: legacy 3G licences in 4G/5G bands shown at their current reuse (4G LTE).'
+                          ? 'Refarming on: legacy 3G licences in 4G/5G bands shown at their current reuse (4G or 5G).'
                           : 'Refarming off: showing the literal licence type (e.g. 3G UMTS).');
                   refresh();
                 },

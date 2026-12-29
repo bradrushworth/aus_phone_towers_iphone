@@ -29,7 +29,7 @@ Is 5G available in your area?
 
 If so, this app is for you!
 
-Updated weekly with the latest tower information from the Australian Communications and Media Authority (ACMA),
+Updated nightly with the latest tower information from the Australian Communications and Media Authority (ACMA),
 this app presents all you ever wanted to know about your local mobile phone towers in a fun and interactive format.
 
 The app includes details of Telstra, Optus, Vodafone, NBN, TPG, TV, pagers, government, CBRS and aviation transmitters!
@@ -59,14 +59,12 @@ iOS. The table below lists each one and whether it can be brought to iOS.
 
 | Android feature | iOS status | Feasible on iOS? |
 | --- | --- | --- |
-| Connected-cell info bar + tower lookup (`CellIdentity`, `CalculateConnectedTower`) | Not available (CoreTelephony only exposes carrier / MCC-MNC / radio type) | No |
+| Connection card + tower lookup (`CellIdentity`, `CalculateConnectedTower`) | Not available (CoreTelephony only exposes carrier / MCC-MNC / radio type) | No |
 | Crowd-sourced cell observation upload (`PostObservedLocation`, OpenCellID) | Not available | Partial (GPS-only, no auto cell detection) |
 | Export towers (GeoJSON, CSV) / coverage (GeoJSON, KML) (`ExportHelper`) | Yes — one format per menu row; share sheet on iOS and Android (files kept in an `Exports` folder, also visible in the Files app on iPhone), browser download on web. The tower columns match the Android app (`export_feature.dart`) | Yes |
 | User ranking / gamification (`GetUserRanking`) | Not available | Yes (pure API) |
-| Mozilla Location Service geolocation (`PostMlsGeolocate`) | Not available | Yes (network only) |
 | Follow-GPS map centring + heading rotation (`RotationVectorSensorEventListener`) | Available — Follow GPS toolbar toggle, with Travel direction / Phone orientation / Off rotation in Settings (`flutter_compass`; rotation is not offered on web). Started by hand only: Android's self-starting Driving Mode is a deliberate non-port (see the comment on the toolbar button in `lib/ui/map_common.dart`) | Yes |
 | In-app User Guide (`UserGuideActivity`, bundled `docs/user-guide.html`) | Available — `UserGuideScreen`, same bundled-HTML approach | Yes |
-| Tower / contact list views (`ListsActivity`) | Not available (map only) | Yes |
 | Link-speed estimate (`LinkSpeedEstimator`) | Not available | No (Android-only API) |
 | Background tower service + notifications (`TowerService`) | Not available | No (iOS background limits) |
 | Coverage polygons (`PolygonHelper`, `GetLicenceHRP`) | Available | Yes (see note below) |

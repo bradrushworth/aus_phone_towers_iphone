@@ -90,22 +90,11 @@ class _OptionsMenuState extends State<OptionsMenu> {
     // Restore persisted preference-driven toggles.
     DeviceDetails.refarmEnabled =
         prefs.getBool(SharedPreferencesHelper.krefarmEnabled) ?? true;
-    final int precisionIndex = SharedPreferencesHelper.getInt(
-        key: SharedPreferencesHelper.kpolygonPrecision, prefs: prefs);
-    PolygonHelper.polygonBearingIncrement = _precisionIncrement(precisionIndex);
+    // Not SharedPreferencesHelper.getInt: that reads "nothing saved" as 0, which is Low.
+    PolygonHelper.polygonBearingIncrement = PolygonHelper.precisionIncrement(
+        prefs.getInt(SharedPreferencesHelper.kpolygonPrecision));
     PolygonHelper.multiTowerCoverage =
         prefs.getBool(SharedPreferencesHelper.kmultiTowerCoverage) ?? false;
-  }
-
-  static double _precisionIncrement(int index) {
-    switch (index) {
-      case 0:
-        return PolygonHelper.kPolygonPrecisionLow;
-      case 2:
-        return PolygonHelper.kPolygonPrecisionHigh;
-      default:
-        return PolygonHelper.kPolygonPrecisionMedium;
-    }
   }
 
   @override

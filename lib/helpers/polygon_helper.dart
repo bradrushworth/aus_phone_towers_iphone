@@ -84,6 +84,14 @@ class PolygonHelper with ChangeNotifier {
   static const double kPolygonPrecisionMedium = 2.5; // ~144 points per ring (default)
   static const double kPolygonPrecisionHigh = 1.0; // ~360 points per ring
 
+  /// The bearing step for a saved Polygon Precision choice (0 Low, 1 Medium, 2 High). Null, for
+  /// nothing saved yet, is Medium.
+  static double precisionIncrement(int? savedChoice) => switch (savedChoice) {
+        0 => kPolygonPrecisionLow,
+        2 => kPolygonPrecisionHigh,
+        _ => kPolygonPrecisionMedium,
+      };
+
   /// Default signal-strength ring drawn on first launch (or before any stored
   /// preference is applied). Indexes into NetworkTypeHelper.getNetworkBars():
   /// 0 = Maximum, 1 = Strong, 2 = Good, 3 = Weak. We default to Good.
@@ -666,7 +674,7 @@ class PolygonHelper with ChangeNotifier {
       icon: icon,
       anchor: const Offset(0.5, 0.5),
       zIndexInt: 2,
-      consumeTapEvents: false,
+      consumeTapEvents: true, // a tap would centre the map on it, Lock Map or not
     );
     labelOverlays.add(MapOverlay(marker: marker, site: site));
     // PolygonHelper is a ChangeNotifier singleton; notify its listeners (the map) so the
