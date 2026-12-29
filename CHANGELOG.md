@@ -10,6 +10,8 @@ features and bugs are frequently fixed in both.
 
 ## [Unreleased]
 
+## [1.16.9+173] — 2026-12-29
+
 ### Fixed
 - **Lock map now holds the map still.** Tapping a tower still centred the map on it, and the zoom
   buttons, the compass and the first location fix could still move it.
