@@ -62,8 +62,8 @@ touch targets/decorative semantics/reduce motion) and what changed here as a res
 - Integration tests: `flutter drive --driver=test_driver/integration_test.dart --target=integration_test/better_test.dart`
 
 ## Flutter SDK
-- On the development machine the Flutter SDK is at `C:/Users/Brad/flutter` (run it as
-  `C:/Users/Brad/flutter/bin/flutter`). Dart is bundled inside it under `bin/cache/dart-sdk`.
+- The Flutter SDK is in the user's home folder on both development machines: `C:/Users/Brad/flutter`
+  or `C:/Users/micro/flutter` (run `bin/flutter` in it). Dart is bundled under `bin/cache/dart-sdk`.
   On another machine, use wherever the SDK is installed.
 
 ## Android toolchain (AGP 9, bead aptios-zmk, 2026-11-13)
@@ -266,11 +266,25 @@ Run with: `flutter test test/pathloss/`
   change immediately; asynchronous HRP calculations finish against the list size they started
   with rather than re-reading mode mid-response.
 
+## Lock Map and the site panel (lib/ui/map_common.dart)
+- `MapBodyState.lockMap` lasts for the session only. Everything that moves the camera checks it: the
+  gestures, my-location button, zoom buttons, compass and web arrow pad (`GoogleMap` arguments), the first location fix
+  (`askForLocationPermission`), Follow GPS, Search and the site panel.
+- **Every marker needs `consumeTapEvents: true`.** Otherwise the map plugin centres the map on a tapped
+  marker on iPhone and Android, whatever the lock says. `onTap` still fires.
+- `_keepSiteVisibleAboveSheet` scrolls the map when the panel would cover the tapped pin; the rule is
+  `SheetMarkerFraming`, the same as Android's. The panel is at most 60% of the screen height, so there is
+  always map left to show the pin in. `getScreenCoordinate` answers in physical pixels on Android and in
+  logical ones on iPhone and web, while `scrollBy` takes logical pixels everywhere.
+
 ## Polygon Precision (lib/helpers/polygon_helper.dart, lib/restful/get_licenceHRP.dart)
 `PolygonHelper.polygonBearingIncrement` (set from the "Polygon Precision" menu — Low/Medium/High,
 `PolygonHelper.kPolygonPrecisionLow/Medium/High`) controls the bearing step used when tracing a
 coverage ring, i.e. how many points it has.
 
+- **Read the saved choice through `PolygonHelper.precisionIncrement`**, which takes a missing value as
+  Medium. Until 2026-12-29 a fresh install drew at Low, because `SharedPreferencesHelper.getInt`
+  returns 0 for "nothing saved" and 0 is Low.
 - **Two separate ring-drawing paths exist**, and both must honour this setting:
   - `PolygonHelper.createBasicPolygon` — the circular fallback estimate, used only when a device
     has no `deviceRegistrationIdentifier` or developer mode is on. Loops `bearing +=
@@ -645,10 +659,11 @@ behaviour change a user would notice. Do not leave docs stale after a code chang
   `LSSupportsOpeningDocumentsInPlace`; nothing else is written to Documents.
 
 ## Push to `main` only for an explicit release
-A Codemagic build is triggered by every push, and each build costs money, so:
+Codemagic builds and publishes on a push to `main` or `dev` that changes `pubspec.yaml`, and each
+build costs money, so:
 
 - **Do NOT push to `main` for ordinary / non-release commits.** Keep that work on a branch
-  (or simply don't push) so a build is not started on every commit.
+  (or simply don't push).
 - You **may** push directly to `main` only when the user explicitly asks for a release of a
   new version of the app. An explicit release always includes a version bump (see
   "Only bump version when releasing" below), which is what signals a real release.

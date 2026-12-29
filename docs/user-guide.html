@@ -237,7 +237,7 @@ turning any carrier back on turns Telco back on, and turning the last carrier of
       <em>adds</em> its coverage to the map instead of replacing the last one. Turning it off clears what has
       built up.</td></tr>
   <tr><td><strong>Lock map</strong></td><td>Freezes the camera: pan, zoom, rotate and tilt gestures, the
-      my-location button, Follow GPS's recentring and Search's jump-to-result all stop moving it. Handy for
+      buttons on the map, tapping a tower, Follow GPS's recentring and Search's jump-to-result all stop moving it. Handy for
       taking a screenshot or comparing a fixed area of coverage without anything nudging the view — turn it
       off again to get normal map control back. It is not remembered between launches.</td></tr>
   <tr><td><strong>Polygon precision</strong></td><td>Low, Medium or High — see <a href="#s3">section 3</a>.</td></tr>
@@ -267,6 +267,9 @@ downloading. Tap the pin once it appears. If the map does not move at all, check
 naming the carrier in a wash of its colour, then the state, postcode and ACMA site ID. Below that are the
 site's latitude and longitude and, where the register has them, its ground elevation, the tower height and the
 <strong>city density</strong> class the coverage model uses for it (Metropolitan through to Open).</p>
+
+<p>If the panel would cover the pin you tapped, the map moves to keep the pin in view. It stays put when
+<strong>Lock map</strong> or <strong>Follow GPS</strong> is on.</p>
 
 <p>Then comes the transmitter table, one row per band:</p>
 
@@ -337,7 +340,7 @@ a realistic search area, often around half the area claimed by carrier coverage 
   <tr><th style="width:32%">Setting</th><th>What it does</th></tr>
   <tr><td><strong>Map rotation while driving</strong></td><td>iPhone only. See <a href="#s4">section 4</a>.</td></tr>
   <tr><td><strong>Frequency refarming</strong></td><td>On by default. Carriers have moved many old 3G licences
-      over to 4G and 5G. With this on, those licences are shown as what they carry today (4G LTE); with it
+      over to 4G and 5G. With this on, those licences are shown as what they carry today (4G or 5G); with it
       off, they are shown as the licence literally reads (3G UMTS). Changing it reloads the towers.</td></tr>
   <tr><td><strong>Developer Mode</strong></td><td>Outlines the map tiles that have been downloaded, draws plain
       circular coverage in place of the antenna-pattern shapes, and adds store diagnostics to the Support
@@ -392,6 +395,9 @@ app.</p>
       be darkened. In Terrain, Satellite or Hybrid the map itself stays light.</li>
   <li><strong>Ads</strong> appear as a banner at the bottom of the map on iPhone. <em>Support the App</em>
       offers the ad-free purchases (<a href="#s11">section 11</a>).</li>
+  <li><strong>What Google receives.</strong> Google's Firebase receives usage statistics and, on iPhone, crash
+      reports. On iPhone the ads also come from Google, and each ad request carries words taken from the towers
+      loaded on the map, such as suburb names and postcodes.</li>
   <li><strong>Refresh Data</strong> (⋮ menu) clears everything the app has downloaded this session and loads
       the current view again. Use it if the map looks stale or a download was interrupted.</li>
 </ul>
