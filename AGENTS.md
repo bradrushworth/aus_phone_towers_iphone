@@ -315,6 +315,15 @@ bands), `helpers/shadow_holes.dart`'s `ShadowHoles` turns the bands into
 `PolygonOptions.addHole` rings via `ShadowHoles.buildAllRungs`; holes live on `DeviceDetails` per
 rung and are only cleared/rebuilt in terrain mode.
 
+- **Nearest ground height (bead `aptios-j8w`).** `helpers/elevation_samples.dart` holds a site's
+  samples sorted by latitude and shares the heights along a bearing between a tower's transmitters.
+  Before that, every question walked all ~460 samples: with terrain on, a tower's 177 transmitters
+  took 2.5 s on the development PC and now take 0.36 s (a phone was not measured). It must return
+  exactly what a full walk returns, ties included (first added wins);
+  `test/helpers/elevation_samples_test.dart` and `basic_polygon_terrain_test.dart` compare the two.
+  The longitude gap is scaled by `cos(latitude)`, as on Android; the old Dart walk left that out.
+  Write samples through `Site.elevations[...] =` or `Site.addElevation`, which discard the sorted
+  copy.
 - **Multi-page hole assembly (bead 8uq item 1).** A licence_hrp response wider than one
   `_count=360` page is fetched as several pages, each its own chained
   `GetLicenceHRP.getLicenceHRPData` call. Each page's `bearingsUsed`/`coverageByRung` is appended

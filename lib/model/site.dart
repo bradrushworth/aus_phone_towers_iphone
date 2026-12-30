@@ -14,6 +14,7 @@ import 'package:phonetowers/helpers/translate_frequencies.dart';
 import 'package:phonetowers/model/device_detail.dart';
 import 'package:phonetowers/restful/get_elevation.dart';
 import 'package:phonetowers/helpers/density_lookup.dart';
+import 'package:phonetowers/helpers/elevation_samples.dart';
 import 'package:phonetowers/restful/get_licenceHRP.dart';
 
 import '../pathloss/terrain_height.dart';
@@ -71,7 +72,7 @@ class Site {
   /// 24 x 19 samples are fed into [elevations] at the exact points the app would otherwise have
   /// asked Google for, so terrain mode needs no Elevation API call for this site and
   /// GetLicenceHRP's elevation wait is released immediately. Elevations are written directly
-  /// (`elevations[latLng] = value`), NOT via [addElevation]'s `putIfAbsent`, so a fresh row
+  /// (`elevations[latLng] = value`), NOT via [addElevation]'s `addIfAbsent`, so a fresh row
   /// always overwrites whatever a previous Google download (or an earlier row) left behind.
   /// Always sets [terrainLoaded], even with no usable profile (or no row at all — see
   /// GetSiteTerrain.fetch's finally block).
@@ -104,7 +105,7 @@ class Site {
   // This is all the mobile transmitters on the site per telco. We need it to support concurrency.
   //List<DeviceDetails> deviceDetailsMobile = new CopyOnWriteArrayList<>();
   // This is the elevations of various points
-  Map<LatLng, double> elevations = Map<LatLng, double>();
+  final ElevationSamples elevations = ElevationSamples();
 
   // Does this site have an active transmitter?
   bool active = false;
@@ -398,7 +399,7 @@ class Site {
   }
 
   void addElevation(LatLng latLng, double elevation) {
-    elevations.putIfAbsent(latLng, () => elevation);
+    elevations.addIfAbsent(latLng, elevation);
   }
 
   Set<HeightDistancePair> getHeightsAlongBearing(double bearing) {
@@ -411,13 +412,12 @@ class Site {
   Set<HeightDistancePair> getHeightsAlongBearingWithDistanceAndBearing(
       double distanceKm, final double bearing) {
     final Set<HeightDistancePair> heightToDistance = {};
+    final List<double> heights = _sampleHeights(bearing);
     for (int i = 0;
         i < GetElevation.SAMPLE_DISTANCES.length && GetElevation.SAMPLE_DISTANCES[i] <= distanceKm;
         i++) {
       double distance = GetElevation.SAMPLE_DISTANCES[i];
-
-      final LatLng sampleLatLon = GetLicenceHRP.travel(getLatLng(), bearing, distance);
-      final double sampleHeight = getElevation(sampleLatLon);
+      final double sampleHeight = heights[i];
 
       heightToDistance.add(new HeightDistancePair(height: sampleHeight, distance: distance));
       //Log.d("Site", "getHeightsAlongBearing(): sampleHeight="+sampleHeight+" distance="+distance);
@@ -425,22 +425,22 @@ class Site {
     return heightToDistance;
   }
 
-  double getElevation(LatLng latLng) {
-    double shortestDistance = double.maxFinite;
-    double elevation = 0;
-    for (LatLng haystack in elevations.keys) {
-      // Lightweight distance calculation
-      double dx = latLng.latitude - haystack.latitude;
-      double dy = latLng.longitude - haystack.longitude;
-      double distance = math.sqrt(dx * dx + dy * dy);
-      // Return the closest height point
-      if (distance < shortestDistance) {
-        shortestDistance = distance;
-        elevation = elevations[haystack]!;
-      }
-    }
-    return elevation;
+  double getElevation(LatLng latLng) => elevations.nearest(latLng);
+
+  /// Elevation [distanceKm] away along [bearing]: what [getElevation] gives for that point, but
+  /// shared between transmitters when the distance is one of the sampled ones.
+  double getElevationAlongBearing(double bearing, double distanceKm) {
+    final int k = GetElevation.SAMPLE_DISTANCES.indexOf(distanceKm);
+    return k >= 0
+        ? _sampleHeights(bearing)[k]
+        : getElevation(GetLicenceHRP.travel(getLatLng(), bearing, distanceKm));
   }
+
+  /// Elevation at each of [GetElevation.SAMPLE_DISTANCES] along [bearing].
+  List<double> _sampleHeights(double bearing) => elevations.along(
+      bearing,
+      GetElevation.SAMPLE_DISTANCES.length,
+      (k) => GetLicenceHRP.travel(getLatLng(), bearing, GetElevation.SAMPLE_DISTANCES[k]));
 
   @override
   // Define that two persons are equal if their SSNs are equal

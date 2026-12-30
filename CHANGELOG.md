@@ -10,6 +10,15 @@ features and bugs are frequently fixed in both.
 
 ## [Unreleased]
 
+## [1.16.10+174] — 2026-12-30
+
+### Fixed
+- **Tapping a tower with Terrain-aware coverage on is much quicker and should not freeze.** It was worst
+  on towers with many transmitters. Android has had this since 7.11.17.
+- **Terrain-aware coverage uses the ground height that is really nearest.** The app treated a degree of
+  longitude as being as long as a degree of latitude, so it sometimes used a height from slightly
+  further away. A few points on the edge of a coverage shape move; Android already did this correctly.
+
 ## [1.16.9+173] — 2026-12-29
 
 ### Fixed
