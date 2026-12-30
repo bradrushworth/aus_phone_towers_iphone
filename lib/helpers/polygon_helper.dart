@@ -752,6 +752,15 @@ class PolygonHelper with ChangeNotifier {
   }
 
   void createBasicPolygon(DeviceDetails device, Site site, List<List<LatLng>> results) {
+    calculateBasicPolygon(device, site, results);
+    createPolygon(results, site, device);
+  }
+
+  /// The estimated coverage of a transmitter with no published pattern: one ring per entry of
+  /// [results], plus the device's shadow holes in terrain mode. Draws nothing.
+  @visibleForTesting
+  static void calculateBasicPolygon(
+      DeviceDetails device, Site site, List<List<LatLng>> results) {
     // If we can't use the Licence HRP table, lets make a circle estimate
 //    double eirp = d.eirp;
 //    if (eirp == null) eirp = 0.0;
@@ -916,8 +925,6 @@ class PolygonHelper with ChangeNotifier {
         (b, km) => GetLicenceHRP.travel(site.getLatLng(), b, km),
       );
     }
-
-    createPolygon(results, site, device);
   }
 
   void clearSitePatterns(bool cancelAllTaskTypes, {Site? skipSite, ShowSnackBar? showSnackBar}) {

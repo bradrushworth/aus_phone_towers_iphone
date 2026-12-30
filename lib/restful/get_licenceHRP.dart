@@ -828,9 +828,8 @@ class GetLicenceHRP {
   /// A memoising [ExcessLoss] for one bearing (I2). The knife-edge loss at a distance does not
   /// depend on the rung's link budget - only on distance, bearing and the (fixed, per-bearing)
   /// terrain profile - so building this once here instead of once per rung avoids re-running
-  /// [TerrainCoverage.evaluate]'s ~19-22 questions, and the [Site.getElevation] linear scan of the
-  /// elevation map behind each one, once per rung for the same answers. Computed once here and
-  /// shared by every rung's [TerrainCoverage.evaluate] call.
+  /// [TerrainCoverage.evaluate]'s ~19-22 questions once per rung for the same answers. Computed
+  /// once here and shared by every rung's [TerrainCoverage.evaluate] call.
   static ExcessLoss terrainExcessLossForBearing(
       final Site site,
       final Set<HeightDistancePair> heightToDistance,
@@ -858,7 +857,7 @@ class GetLicenceHRP {
   ///
   /// [transmitterGroundElevationM] is `site.getElevation(site.getLatLng())` - constant for the
   /// whole polygon. Pass it (see [terrainExcessLossForBearing]) when evaluating many distances
-  /// along one bearing so the elevation map isn't rescanned for it every time; left null (the
+  /// along one bearing so it isn't looked up every time; left null (the
   /// default) it is computed here, which keeps this signature usable directly by tests and other
   /// single-shot callers.
   static double terrainExcessLossDb(
@@ -873,13 +872,11 @@ class GetLicenceHRP {
       return 0;
     }
 
-    final LatLng siteLatLon = site.getLatLng();
     final double transmitterHeight =
-        (transmitterGroundElevationM ?? site.getElevation(siteLatLon)) + towerHeight;
+        (transmitterGroundElevationM ?? site.getElevation(site.getLatLng())) + towerHeight;
 
-    final LatLng receiverLatLon = travel(siteLatLon, bearing, distanceKm);
     final double receiverHeight =
-        site.getElevation(receiverLatLon) + RECEIVER_ELEVATION_OFFSET_M;
+        site.getElevationAlongBearing(bearing, distanceKm) + RECEIVER_ELEVATION_OFFSET_M;
 
     // The tan gradient of the line of sight, transmitter down to receiver.
     final double gradient =
