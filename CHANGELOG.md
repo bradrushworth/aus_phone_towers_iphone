@@ -10,6 +10,8 @@ features and bugs are frequently fixed in both.
 
 ## [Unreleased]
 
+## [1.16.10+174] — 2026-12-30
+
 ### Fixed
 - **Tapping a tower with Terrain-aware coverage on is much quicker and should not freeze.** It was worst
   on towers with many transmitters. Android has had this since 7.11.17.
